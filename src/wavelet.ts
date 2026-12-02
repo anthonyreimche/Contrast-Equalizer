@@ -222,7 +222,7 @@ const PASS_UNIFORMS: UniformDeclaration[] = ["gainA", "gainB", "thrA", "thrB", "
 // params are all zero (its prepass is skipped), and 0 × garbage is exactly 0.
 
 const INLINE_UNIFORMS: UniformDeclaration[] = [
-  { key: "active", glslType: "float", default: 0 },
+  { key: "active", glslType: "float", default: 0, label: "In use" },
 ];
 
 const LUMA_INLINE = `lin += vec3(stageResult.x * active);`;
@@ -269,13 +269,14 @@ function stage(
     // A mask's copy runs its own decomposition with the mask's tables; a chain
     // the mask's curves leave idle is all zeros, so its passes are skipped too.
     mask: { maskable: true },
+    dormantWhen: { active: 0 },
   };
 }
 
 export function allChainStages(): ProcessingStageContribution[] {
   return [
-    stage("luma", "luma", 70, LUMA_GLSL, LUMA_HELPERS, LUMA_INLINE),
-    stage("chroma-red", "chroma R−L", 71, CHROMA_GLSL, chromaHelpers(0), CHROMA_INLINE[0]),
-    stage("chroma-blue", "chroma B−L", 72, CHROMA_GLSL, chromaHelpers(1), CHROMA_INLINE[1]),
+    stage("luma", "luma detail", 70, LUMA_GLSL, LUMA_HELPERS, LUMA_INLINE),
+    stage("chroma-red", "red chroma detail", 71, CHROMA_GLSL, chromaHelpers(0), CHROMA_INLINE[0]),
+    stage("chroma-blue", "blue chroma detail", 72, CHROMA_GLSL, chromaHelpers(1), CHROMA_INLINE[1]),
   ];
 }

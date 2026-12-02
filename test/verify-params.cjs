@@ -147,5 +147,20 @@ check("chain ids needed no salt (persisted keys stay readable)", ids.every((id) 
   check("1.x bag (curves only) ⇒ migrated with default node positions", !!p1 && stageActive(p1, LUMA));
 }
 
+// ── What History reads ───────────────────────────────────────────────────────
+// History names a value from its stage's registered uniform: the stage's name,
+// then the uniform's label, its key when it has none. Each chain's name says
+// which part of the image it works on in words, and its on/off flag is named.
+{
+  const stages = W.allChainStages();
+  check(
+    "every chain's inline uniform carries a label for History",
+    stages.every((s) => s.uniforms.every((u) => typeof u.label === "string" && u.label.length > 0)),
+    stages.flatMap((s) => s.uniforms.map((u) => `${s.id}.${u.key}: ${u.label}`)).join(", "),
+  );
+  check("chain names read in words, not as internal coordinates", stages.every((s) => !/[RB][−-]L/.test(s.name)), stages.map((s) => s.name).join(", "));
+  check("chain names stay distinct", new Set(stages.map((s) => s.name)).size === stages.length);
+}
+
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nALL PARAM CHECKS PASS");
 process.exit(fails ? 1 : 0);

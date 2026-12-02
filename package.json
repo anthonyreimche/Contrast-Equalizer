@@ -1,7 +1,7 @@
 {
   "name": "safelight-contrast-equalizer",
-  "version": "2.2.2",
-  "description": "Contrast Equalizer extension for SafeLight — a faithful port of darktable's à trous wavelet contrast equalizer.",
+  "version": "2.2.3",
+  "description": "Contrast Equalizer extension for Safelight: multiscale à trous wavelet local contrast, sharpening and denoise.",
   "type": "module",
   "scripts": {
     "build": "vite build",

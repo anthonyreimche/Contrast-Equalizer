@@ -8,27 +8,14 @@
 //
 // See wavelet.ts for the GPU model and Equalizer.ts for the panel.
 
-import type { SafelightAPI } from "./safelight";
-import { initRuntime } from "./runtime";
+import type { DevelopState, SafelightAPI } from "./safelight";
+import { api as runtimeApi, initRuntime } from "./runtime";
 import { allChainStages, BASE_ID, CHAINS, chainStageId } from "./wavelet";
 import { EqualizerPanel } from "./Equalizer";
 import { deriveAll, migrateBag, DEFAULT_MIX } from "./params";
 import { defaultCurves, defaultXs } from "./model";
 
 const PANEL_ID = `${BASE_ID}.panel`;
-
-interface MaskState {
-  readonly id: string;
-  readonly bag?: Readonly<Record<string, unknown>>;
-}
-
-interface DevelopState {
-  params: { readonly masks: readonly MaskState[] };
-  paramBag: Record<string, unknown>;
-  setDynParams: (patch: Record<string, unknown>) => void;
-  /** Merges into a mask's bag. */
-  updateMaskBag: (maskId: string, patch: Record<string, unknown>) => void;
-}
 
 // Edits saved by earlier releases keep their curves but drove the GPU through
 // keys these chains never read; re-derive the live uniforms of every such bag,
@@ -89,7 +76,5 @@ export function deactivate(): void {
   // The host sweeps the registry (stages + panel + settings) on disable/uninstall
   // and recompiles the develop shader without these stages. We still explicitly
   // drop the stages so a re-enable starts clean.
-  const api = (globalThis as unknown as { safelight?: SafelightAPI }).safelight;
-  if (!api) return;
-  for (const chain of CHAINS) api.unregisterProcessingStage(chainStageId(chain));
+  for (const chain of CHAINS) runtimeApi().unregisterProcessingStage(chainStageId(chain));
 }
