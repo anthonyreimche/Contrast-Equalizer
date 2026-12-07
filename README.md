@@ -22,19 +22,21 @@ detail, down softens it. Six control nodes per curve.
 
 - **Press anywhere and drag** vertically — every node is pulled toward the
   pointer with a Gaussian falloff over x, keeping the offset between the grab
-  point and the curve. The **mouse wheel** sets that radius (the circle riding
-  the curve); while hovering you see the reachable range as a shaded envelope.
-- Hovering picks the **boost or threshold curve** by which is closer; the
-  Luma and Chroma tabs carry both.
+  point and the curve. The **mouse wheel** sets that radius (the ring riding
+  the curve; roll up to widen it); while hovering you see the reachable range
+  as a shaded envelope.
+- Hovering picks the **boost or threshold curve** by which is closer, and T
+  switches between them; the Luma and Chroma tabs carry both.
 - **Drag under the graph** (the small triangles) to move an interior node's x
   position.
 - **Double-click** resets the active curve.
 - With **Accessibility ▸ Keyboard canvas editing** on, the graph takes focus:
-  the arrow keys move the selected node (Shift ×10, Ctrl ×0.1), Page Up and
-  Page Down select the next or previous node, Home and End the first or last,
-  and T switches between the boost and threshold curves.
+  Up and Down move the selected node by 0.01 (Shift 0.05), Left and Right move
+  it along, Page Up and Page Down select the next or previous node, Home and
+  End the first or last, and T switches between the boost and threshold
+  curves.
 - **Mix** scales the whole effect (deviation from the neutral curve); the graph
-  shows the mixed curves at rest and the raw ones while you hover.
+  shows the mixed curves at rest and the raw ones while you hover or edit.
 - **Presets**: the upstream preset set with its exact values — Coarse, Denoise &
   sharpen, Sharpen, Denoise chroma, Denoise, Bloom, Clarity (local contrast)
   and the nine Deblur variants (large / medium / fine blur × strength 1–3) —

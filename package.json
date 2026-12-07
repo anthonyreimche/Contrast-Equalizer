@@ -1,6 +1,6 @@
 {
   "name": "safelight-contrast-equalizer",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "description": "Contrast Equalizer extension for Safelight: multiscale à trous wavelet local contrast, sharpening and denoise.",
   "type": "module",
   "scripts": {

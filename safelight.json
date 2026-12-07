@@ -1,12 +1,12 @@
 {
   "id": "contrast-equalizer",
   "name": "Contrast Equalizer",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "description": "Multiscale wavelet local contrast, sharpening and denoise, shaped with luma, chroma and edges curves.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",
   "keywords": ["contrast-equalizer", "wavelet", "atrous", "local-contrast", "clarity", "sharpen", "denoise", "equalizer"],
   "repository": "anthonyreimche/Contrast-Equalizer",
-  "minAppVersion": "3.2.9"
+  "minAppVersion": "3.2.10"
 }

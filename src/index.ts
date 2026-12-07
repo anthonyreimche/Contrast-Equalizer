@@ -41,7 +41,7 @@ function resetPanel(api: SafelightAPI): void {
   const store = api.stores.useDevelopStore.getState();
   store.setDynParams(deriveAll(defaultCurves(), defaultXs(), DEFAULT_MIX));
   // Persist the reset so it survives a library round-trip / reload.
-  void store.commitEdit("Contrast Equalizer reset");
+  void store.commitEdit("Contrast Equalizer reset", { detail: "All settings" });
 }
 
 export function activate(api: SafelightAPI): void {

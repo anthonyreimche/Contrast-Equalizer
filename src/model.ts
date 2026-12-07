@@ -110,7 +110,7 @@ function clamp01(v: number): number {
  *  ONE-SIDED slopes at the two end nodes — not endpoint duplication, which would
  *  halve the end tangents and flatten the outer segments — and only the final
  *  value clamped to [0,1]. Node x positions are the channel's own (draggable). */
-export function evalCurve(xs: number[], ys: number[], t: number): number {
+export function evalCurve(xs: readonly number[], ys: readonly number[], t: number): number {
   const n = ys.length;
   let i = n - 2;
   for (let k = 0; k < n - 2; k++) {

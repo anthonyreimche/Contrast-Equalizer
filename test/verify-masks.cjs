@@ -36,6 +36,7 @@ function fakeStore(init) {
 }
 
 const Slider = () => null;
+const BandCurveEditor = () => null;
 const Select = () => null;
 const SegmentedControl = () => null;
 const Stack = () => null;
@@ -44,6 +45,7 @@ const Stack = () => null;
  *  when one is given. */
 function rig(photoBag = {}, maskBag, masks = []) {
   const commits = [];
+  const details = [];
   const registered = { stages: [], panels: [], unregistered: [] };
   const develop = fakeStore({
     photoId: "p1",
@@ -72,7 +74,7 @@ function rig(photoBag = {}, maskBag, masks = []) {
     getParam: (key) => mask.getState().bag[key],
     getParams: () => mask.getState().bag,
     setParams: (patch) => mask.setState((s) => ({ bag: { ...s.bag, ...patch } })),
-    commit: (label) => void commits.push(`mask: ${label}`),
+    commit: (label, options) => void (commits.push(`mask: ${label}`), details.push(options && options.detail)),
   };
   const react = {
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
@@ -89,13 +91,13 @@ function rig(photoBag = {}, maskBag, masks = []) {
     registerPanel: (c) => void registered.panels.push(c),
     registerSettings: () => undefined,
     settings: { get: (_key, fallback) => fallback, set: () => undefined, onChange: () => () => undefined },
-    components: { Slider },
+    components: { Slider, BandCurveEditor },
     ui: { SegmentedControl, Select, Stack, useResolvedTokens: () => ({}), tokens: { surface0: "var(--color-surface-0)" } },
-    stores: { useDevelopStore: develop },
+    stores: { useDevelopStore: develop, useSettings: (select) => select({ colourInControls: true }) },
     accessibility: { useKeyboardCanvasEditing: () => false },
     develop: { useParamScope: () => (maskBag === undefined ? photoScope : maskScope) },
   };
-  return { api, develop, mask, commits, registered };
+  return { api, develop, mask, commits, details, registered };
 }
 
 /** Every element of `type` in a rendered tree. */
@@ -163,7 +165,7 @@ const boosted = (mix) => {
   check("shows the mask's mix, not the photo's", !!mix && mix.props.value === 2, mix && String(mix.props.value));
   check(
     "has the dock's tabs, graph, mix and presets",
-    find(tree, SegmentedControl).length === 1 && find(tree, "canvas").length === 1 && !!mix && find(tree, Select).length === 1,
+    find(tree, SegmentedControl).length === 1 && find(tree, BandCurveEditor).length === 1 && !!mix && find(tree, Select).length === 1,
   );
 }
 {
@@ -182,18 +184,14 @@ const boosted = (mix) => {
   presets.props.onChange(preset.id);
   check("a preset lands in the mask", same(r.mask.getState().bag, P.deriveAll(preset.build(), xs, M.DEFAULT_MIX)), preset.id);
   check("a preset leaves the photo's bag alone", same(r.develop.getState().paramBag, {}));
+  check("a preset says it set the curves and the mix", same(r.details, ["Curves and mix"]), r.details.join(", "));
   check("a preset commits once, to the mask, named for the preset", same(r.commits, [`mask: Contrast Equalizer: ${preset.label}`]), r.commits.join(", "));
 }
 {
   const r = rig({}, {});
-  const canvas = find(mount(r), "canvas")[0];
-  const currentTarget = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 160 }),
-    setPointerCapture: () => undefined,
-  };
-  canvas.props.onPointerDown({ clientX: 120, clientY: 73.5, pointerId: 1, currentTarget });
-  canvas.props.onPointerMove({ clientX: 120, clientY: 40, pointerId: 1, currentTarget });
-  canvas.props.onPointerUp();
+  const graph = find(mount(r), BandCurveEditor)[0];
+  graph.props.onChange([0.55, 0.6, 0.7, 0.75, 0.7, 0.6], 0);
+  graph.props.onCommit("pull", 0);
   const L = P.readCurves(r.mask.getState().bag).L;
   check("a drag on the graph raises the mask's luma curve", L.some((y, k) => y > M.defaultCurves().L[k] + 0.1), L.map((y) => y.toFixed(2)).join(" "));
   check("a drag leaves the photo's bag alone", same(r.develop.getState().paramBag, {}));
@@ -245,127 +243,22 @@ const boosted = (mix) => {
   check("the presets have a tooltip", typeof presets.props.title === "string" && presets.props.title.length > 0);
   check("the presets name themselves through the placeholder", presets.props.value === "" && typeof presets.props.placeholder === "string" && presets.props.placeholder.length > 0);
   check("the placeholder isn't a choice in the menu", !presets.props.options.some((o) => o.value === ""));
-  const tips = [...tabs.map((o) => o.title), mix.props.title, presets.props.title, find(tree, "canvas")[0].props.title];
+  const tips = [...tabs.map((o) => o.title), mix.props.title, presets.props.title, find(tree, BandCurveEditor)[0].props.title];
   check("no tooltip ends with a full stop", tips.every((t) => !/\.$/.test(t)), tips.filter((t) => /\.$/.test(t)).join(" | "));
 }
 
 // ── History names the control ────────────────────────────────────────────────
 {
   const r = rig();
-  find(mount(r), "canvas")[0].props.onDoubleClick();
+  find(mount(r), BandCurveEditor)[0].props.onReset(0);
   check("a double-click reset is named for the curve it resets", same(r.commits, ["Contrast Equalizer: reset luma curve"]), r.commits.join(", "));
 }
 {
   const r = rig();
-  const canvas = find(mount(r), "canvas")[0];
-  const currentTarget = {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 240, height: 160 }),
-    setPointerCapture: () => undefined,
-  };
-  canvas.props.onPointerDown({ clientX: 97, clientY: 150, pointerId: 1, currentTarget });
-  canvas.props.onPointerMove({ clientX: 105, clientY: 150, pointerId: 1, currentTarget });
-  canvas.props.onPointerUp();
+  const graph = find(mount(r), BandCurveEditor)[0];
+  graph.props.onPositionsChange([0, 0.25, 0.4, 0.6, 0.8, 1]);
+  graph.props.onCommit("position", 0);
   check("moving a node under the graph is named for the node", same(r.commits, ["Contrast Equalizer: luma node position"]), r.commits.join(", "));
-}
-
-// ── Keyboard canvas editing ──────────────────────────────────────────────────
-// With the accessibility preference on, the focused graph takes the core node
-// curves' keys: arrows move the selected node (Shift ×10, Ctrl ×0.1), Page
-// Up/Down, Home and End pick it, and a run of presses is one history step,
-// committed on key-up. T switches between the boost and threshold curves.
-// Hooks keep their state across renders here, so a selection carries over.
-function keyboardRig(r) {
-  const slots = [];
-  let at = 0;
-  r.api.react = {
-    ...r.api.react,
-    useState: (init) => {
-      const k = at++;
-      if (!(k in slots)) slots[k] = typeof init === "function" ? init() : init;
-      return [slots[k], (v) => void (slots[k] = typeof v === "function" ? v(slots[k]) : v)];
-    },
-    useRef: (current) => {
-      const k = at++;
-      if (!(k in slots)) slots[k] = { current };
-      return slots[k];
-    },
-  };
-  r.api.accessibility = { useKeyboardCanvasEditing: () => true };
-  I.activate(r.api);
-  const graph = () => {
-    at = 0;
-    return find(E.EqualizerPanel(), "canvas")[0].props;
-  };
-  const press = (key, mods = {}) => {
-    const e = { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, prevented: false, ...mods };
-    e.preventDefault = () => void (e.prevented = true);
-    e.stopPropagation = () => undefined;
-    graph().onKeyDown(e);
-    return e;
-  };
-  const release = () => graph().onKeyUp({ key: "" });
-  const curves = () => P.readCurves(r.develop.getState().paramBag);
-  const nodeXs = () => P.readXs(r.develop.getState().paramBag);
-  return { graph, press, release, curves, nodeXs, done: () => I.deactivate() };
-}
-const near = (a, b) => Math.abs(a - b) < 1e-9;
-{
-  const r = rig();
-  const k = keyboardRig(r);
-  const start = M.defaultCurves().L;
-  k.press("ArrowUp");
-  k.press("ArrowUp");
-  const L = k.curves().L;
-  const sel = L.findIndex((y, i) => near(y, start[i] + 0.02));
-  check("arrow up raises the selected node of the luma curve by 0.01 a press", sel >= 0, L.map((y) => y.toFixed(3)).join(" "));
-  check("its neighbours follow by less, as a drag pulls them", L.every((y, i) => i === sel || (y >= start[i] && y < start[sel] + 0.02)), L.map((y) => y.toFixed(3)).join(" "));
-  check("a run of presses is no step until the key comes up", r.commits.length === 0, r.commits.join(", "));
-  k.release();
-  check("key-up commits the run once, named for the curve", same(r.commits, ["Contrast Equalizer: luma curve"]), r.commits.join(", "));
-  k.press("ArrowDown", { shiftKey: true });
-  check("Shift moves ten times as far", near(k.curves().L[sel], start[sel] + 0.02 - 0.1), String(k.curves().L[sel]));
-  k.press("ArrowUp", { ctrlKey: true });
-  check("Ctrl moves a tenth as far", near(k.curves().L[sel], start[sel] + 0.02 - 0.1 + 0.001), String(k.curves().L[sel]));
-  k.release();
-  k.press("End");
-  const before = k.curves().L;
-  k.press("ArrowUp");
-  check("End selects the last node", near(k.curves().L[M.BANDS - 1], before[M.BANDS - 1] + 0.01));
-  k.press("Home");
-  k.press("PageUp");
-  const before2 = k.curves().L;
-  k.press("ArrowUp");
-  check("Home then Page Up selects the second node", near(k.curves().L[1], before2[1] + 0.01));
-  k.release();
-  k.done();
-}
-{
-  const r = rig();
-  const k = keyboardRig(r);
-  k.press("Home");
-  k.press("PageUp");
-  k.press("ArrowRight");
-  k.release();
-  const x = k.nodeXs();
-  check("arrow right moves the selected node along, the boost and threshold curves together", near(x.L[1], M.NODE_X[1] + 0.01) && near(x.Lt[1], M.NODE_X[1] + 0.01), `${x.L[1]} ${x.Lt[1]}`);
-  check("moving a node by key is named for the node", same(r.commits, ["Contrast Equalizer: luma node position"]), r.commits.join(", "));
-  k.press("Home");
-  k.press("ArrowLeft");
-  check("the end nodes stay put", near(k.nodeXs().L[0], M.NODE_X[0]));
-  k.done();
-}
-{
-  const r = rig();
-  const k = keyboardRig(r);
-  k.press("t");
-  k.press("ArrowUp");
-  k.release();
-  const c = k.curves();
-  check("T switches to the threshold curve", c.Lt.some((y) => y > 0) && same(c.L, M.defaultCurves().L), c.Lt.map((y) => y.toFixed(3)).join(" "));
-  check("a threshold edit by key is named for the threshold", same(r.commits, ["Contrast Equalizer: luma threshold"]), r.commits.join(", "));
-  const z = k.press("z", { ctrlKey: true });
-  check("Ctrl+Z is left to the window's undo", !z.prevented);
-  k.done();
 }
 
 // ── Edits saved by 1.x / 2.0 ─────────────────────────────────────────────────
