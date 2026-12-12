@@ -8,7 +8,10 @@ import { BANDS, defaultCurves, type Curves } from "./model";
 
 export interface Preset {
   id: string;
+  /** The English name, which History keeps. */
   label: string;
+  /** Where the name has a number in it: its translation key and the number. */
+  message?: { key: string; values: Readonly<Record<string, number>> };
   build: () => Curves;
 }
 
@@ -115,6 +118,7 @@ export const PRESETS: Preset[] = [
     DEBLUR_BLURS.map(([blurName, blurs]) => ({
       id: `deblur-${blurName}-${strength}`,
       label: `Deblur · ${blurName} blur · strength ${strength}`,
+      message: { key: `Deblur · ${blurName} blur · strength {strength}`, values: { strength } },
       build: () => deblur(blurs, boostDiv, noiseDiv),
     })),
   ),

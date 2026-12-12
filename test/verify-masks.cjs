@@ -10,6 +10,7 @@ const P = require(path.join(__dirname, ".build", "params.js"));
 const W = require(path.join(__dirname, ".build", "wavelet.js"));
 const I = require(path.join(__dirname, ".build", "index.js"));
 const E = require(path.join(__dirname, ".build", "Equalizer.js"));
+const i18nStub = require("./i18n-stub.cjs");
 
 let fails = 0;
 const check = (name, ok, detail) => {
@@ -86,6 +87,7 @@ function rig(photoBag = {}, maskBag, masks = []) {
     version: 1,
     extensionId: "contrast-equalizer",
     react,
+    i18n: i18nStub(),
     registerProcessingStage: (c) => void registered.stages.push(c),
     unregisterProcessingStage: (id) => void registered.unregistered.push(id),
     registerPanel: (c) => void registered.panels.push(c),

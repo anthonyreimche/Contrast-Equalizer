@@ -81,6 +81,15 @@ const CURVE_NAMES: Record<ChannelKey, string> = {
   s: "edges curve",
 };
 
+/** The graph's name for each curve. */
+const GRAPH_LABELS: Record<ChannelKey, string> = {
+  L: `${TITLE} ${CURVE_NAMES.L}`,
+  Lt: `${TITLE} ${CURVE_NAMES.Lt}`,
+  c: `${TITLE} ${CURVE_NAMES.c}`,
+  ct: `${TITLE} ${CURVE_NAMES.ct}`,
+  s: `${TITLE} ${CURVE_NAMES.s}`,
+};
+
 /** What a curve edit wrote, for History: the curve beside the many derived level tables. */
 const curveDetail = (key: ChannelKey): string => CURVE_NAMES[key].replace(/^./, (c) => c.toUpperCase());
 
@@ -105,6 +114,11 @@ function edgeLabels(ch: ChannelKey): { left: string; right: string; top: string;
   const [top, bottom] = ch === "Lt" || ch === "ct" ? ["smooth", "noisy"] : ch === "s" ? ["bold", "dull"] : ["contrasty", "smooth"];
   return { left: "coarse", right: "fine", top, bottom };
 }
+
+const translatedEdges = (
+  labels: ReturnType<typeof edgeLabels>,
+  t: (key: string) => string,
+): ReturnType<typeof edgeLabels> => ({ left: t(labels.left), right: t(labels.right), top: t(labels.top), bottom: t(labels.bottom) });
 
 /** Alternating stripes over the real octave spans (darktable shades between
  *  its per-scale sample positions; ours sit at the fixed i0=8 level t's). */
@@ -131,6 +145,7 @@ export function EqualizerPanel() {
   const { SegmentedControl, Select, Stack, useResolvedTokens } = api().ui;
   const resolved = useResolvedTokens();
   const colourInControls = api().stores.useSettings((s: AppSettings) => s.colourInControls);
+  const t = api().i18n.useT();
 
   const scope = api().develop.useParamScope();
   const paramBag = scope.getParams();
@@ -151,12 +166,13 @@ export function EqualizerPanel() {
     (v: number) => void,
   ];
 
-  const tab = TABS.find((t) => t.key === tabKey)!;
+  const tab = TABS.find((info) => info.key === tabKey)!;
   // The pick can lag a tab switch; fall back to the tab's boost curve.
   const ch2: ChannelKey = channel2 === tab.primary || channel2 === tab.thr ? channel2 : tab.primary;
 
   // ── Apply / commit ──
   const applyState = (c: Curves, x: CurveXs, m = mix) => scope.setParams(deriveAll(c, x, m));
+  // Undo's step names are stored with the edit, so they stay English.
   const commit = (what: string, detail?: string) => scope.commit(`${TITLE}: ${what}`, { detail });
   const now = () => {
     const bag = scope.getParams();
@@ -177,7 +193,7 @@ export function EqualizerPanel() {
     const mixed = mix === 1 ? null : applyMix(key, xs[key], curves[key], mix);
     return {
       values: curves[key],
-      label: CURVE_NAMES[key],
+      label: t(CURVE_NAMES[key]),
       color: inks[key],
       baseline: CHANNEL_DEFAULT[key],
       pickable: key === tab.primary || key === tab.thr,
@@ -191,17 +207,17 @@ export function EqualizerPanel() {
   const tabBar = h(SegmentedControl, {
     value: tabKey,
     size: "sm",
-    options: TABS.map((t) => ({ value: t.key, label: t.label, title: t.title })),
+    options: TABS.map((info) => ({ value: info.key, label: t(info.label), title: t(info.title) })),
     onChange: (v: string) => {
-      const t = TABS.find((x) => x.key === v)!;
-      setTabKey(t.key);
-      setChannel2(t.primary);
-      api().settings.set("channel", t.key);
+      const next = TABS.find((x) => x.key === v)!;
+      setTabKey(next.key);
+      setChannel2(next.primary);
+      api().settings.set("channel", next.key);
     },
   });
 
   const graph = h(BandCurveEditor, {
-    label: `${TITLE} ${CURVE_NAMES[ch2]}`,
+    label: t(GRAPH_LABELS[ch2]),
     positions: xs[tab.primary],
     curves: editorCurves,
     active: KEYS.indexOf(ch2),
@@ -212,8 +228,8 @@ export function EqualizerPanel() {
       setRadius(next);
       api().settings.set("radius", next);
     },
-    labels: edgeLabels(ch2),
-    title: GRAPH_TIP,
+    labels: translatedEdges(edgeLabels(ch2), t),
+    title: t(GRAPH_TIP),
     paintBackground: (ctx: CanvasRenderingContext2D, plot: BandCurvePlot) => paintOctaves(ctx, plot, resolved.textSecondary),
     onChange: (values: number[], i: number) => {
       const cur = now();
@@ -253,9 +269,9 @@ export function EqualizerPanel() {
 
   const presetRow = h(Select, {
     value: "",
-    placeholder: "Presets",
-    ariaLabel: `${TITLE} presets`,
-    title: PRESETS_TIP,
+    placeholder: t("Presets"),
+    ariaLabel: t("Contrast Equalizer presets"),
+    title: t(PRESETS_TIP),
     onChange: (v: string) => {
       const p = PRESETS.find((x) => x.id === v);
       if (!p) return;
@@ -264,7 +280,7 @@ export function EqualizerPanel() {
       applyState(p.build(), defaultXs(), DEFAULT_MIX);
       commit(p.label, "Curves and mix");
     },
-    options: PRESETS.map((p) => ({ value: p.id, label: p.label })),
+    options: PRESETS.map((p) => ({ value: p.id, label: p.message ? t(p.message.key, p.message.values) : t(p.label) })),
   });
 
   return h(
@@ -275,8 +291,8 @@ export function EqualizerPanel() {
     tabBar,
     graph,
     h(Slider, {
-      label: "Mix",
-      title: MIX_TIP,
+      label: t("Mix"),
+      title: t(MIX_TIP),
       value: snapMix(mix),
       min: 0,
       max: 3,

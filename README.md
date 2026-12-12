@@ -121,6 +121,10 @@ Chromium's GPU process went down with it and Safelight fell back to the Library.
 The CPU harness never saw it because it computes each level once per frame; the
 budget counts what the GPU executes.
 
+## Languages
+
+From 2.4.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## Install
 
 Install from the Safelight **Extensions** window, or load this folder via

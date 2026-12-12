@@ -10,6 +10,7 @@ const { initRuntime } = require(path.join(__dirname, ".build", "runtime.js"));
 const { EqualizerPanel } = require(path.join(__dirname, ".build", "Equalizer.js"));
 const M = require(path.join(__dirname, ".build", "model.js"));
 const P = require(path.join(__dirname, ".build", "params.js"));
+const i18nStub = require("./i18n-stub.cjs");
 
 let fails = 0;
 const check = (name, ok, detail) => {
@@ -53,6 +54,7 @@ let resolvedHookCalls = 0;
 const prefs = { colourInControls: true };
 initRuntime({
   react,
+  i18n: i18nStub(),
   accessibility: { useKeyboardCanvasEditing: () => false },
   settings: { get: (k, fallback) => (settings.has(k) ? settings.get(k) : fallback), set: (k, v) => settings.set(k, v) },
   components: { Slider, BandCurveEditor },
